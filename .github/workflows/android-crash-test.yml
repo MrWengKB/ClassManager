@@ -1,0 +1,59 @@
+name: Android launch test (temp)
+
+on:
+  push:
+    branches: [ 'claude/**' ]
+  workflow_dispatch:
+
+jobs:
+  launch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Set up signing key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.CM_KEYSTORE_BASE64 }}
+        run: |
+          echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/upload.jks"
+          echo "CM_KEYSTORE_FILE=$RUNNER_TEMP/upload.jks" >> "$GITHUB_ENV"
+      - name: Build release APK
+        working-directory: android
+        env:
+          CM_KEYSTORE_PASSWORD: ${{ secrets.CM_KEYSTORE_PASSWORD }}
+          CM_KEY_ALIAS: ${{ secrets.CM_KEY_ALIAS }}
+          CM_KEY_PASSWORD: ${{ secrets.CM_KEY_PASSWORD }}
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon assembleRelease
+          cp app/build/outputs/apk/release/*.apk $RUNNER_TEMP/app.apk
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Launch on emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          script: |
+            adb install -r $RUNNER_TEMP/app.apk
+            adb logcat -c
+            adb shell monkey -p io.github.mrwengkb.classmanager -c android.intent.category.LAUNCHER 1 || true
+            sleep 15
+            adb logcat -d -b crash > $RUNNER_TEMP/crash.txt || true
+            adb logcat -d > $RUNNER_TEMP/logcat.txt || true
+            echo "===== CRASH BUFFER ====="; cat $RUNNER_TEMP/crash.txt
+            echo "===== AndroidRuntime ====="; grep -A40 -E "FATAL EXCEPTION|AndroidRuntime" $RUNNER_TEMP/logcat.txt | head -120 || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: logcat
+          path: ${{ runner.temp }}/*.txt
