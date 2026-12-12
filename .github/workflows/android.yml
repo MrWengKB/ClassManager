@@ -63,6 +63,14 @@ jobs:
           name: class-manager-apk
           path: android/app/build/outputs/apk/**/*.apk
 
+      - name: Upload R8 mapping (deobfuscation file for Play crash reports)
+        if: env.CM_KEYSTORE_FILE != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: class-manager-mapping
+          path: android/app/build/outputs/mapping/release/mapping.txt
+          if-no-files-found: error
+
       # Publish the signed APK (and AAB) as a GitHub Release, so it can be downloaded
       # directly on a phone without unzipping. Only from main, only when signed.
       # Stable link: https://github.com/MrWengKB/ClassManager/releases/latest/download/ClassManager.apk
@@ -76,6 +84,7 @@ jobs:
           mkdir -p dist
           cp android/app/build/outputs/apk/release/*.apk dist/ClassManager.apk
           cp android/app/build/outputs/bundle/release/*.aab dist/ClassManager.aab
+          cp android/app/build/outputs/mapping/release/mapping.txt dist/mapping.txt
 
       - name: Publish GitHub Release
         if: env.CM_KEYSTORE_FILE != '' && github.ref == 'refs/heads/main'
@@ -89,9 +98,11 @@ jobs:
             Download **ClassManager.apk** on an Android phone and install it.
 
             `ClassManager.aab` 是上传 Google Play 用的。 / `ClassManager.aab` is for uploading to Google Play.
+            `mapping.txt` 是 R8 反混淆文件（AAB 里已包含；Play 要求时再手动上传）。 / `mapping.txt` is the R8 deobfuscation file (already inside the AAB; upload it by hand only if Play asks).
 
             Built from ${{ github.sha }}.
           files: |
             dist/ClassManager.apk
             dist/ClassManager.aab
+            dist/mapping.txt
           make_latest: true

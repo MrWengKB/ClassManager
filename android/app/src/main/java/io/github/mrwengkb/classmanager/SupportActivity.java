@@ -1,6 +1,5 @@
 package io.github.mrwengkb.classmanager;
 
-import android.app.Activity;
 import android.os.Bundle;
 import android.view.Gravity;
 import android.widget.LinearLayout;
@@ -8,7 +7,12 @@ import android.widget.ProgressBar;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import androidx.activity.ComponentActivity;
+import androidx.activity.EdgeToEdge;
 import androidx.annotation.NonNull;
+import androidx.core.graphics.Insets;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
 
 import com.google.android.gms.ads.AdError;
 import com.google.android.gms.ads.AdRequest;
@@ -24,13 +28,23 @@ import com.google.android.gms.ads.rewarded.RewardedAdLoadCallback;
  * The website opens this screen with intent://support#Intent;scheme=classmanager;...
  * It loads one rewarded ad, shows it, and closes, which returns to the app.
  */
-public class SupportActivity extends Activity {
+public class SupportActivity extends ComponentActivity {
     private boolean rewarded = false;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        // Android 15+ draws apps edge-to-edge; do the same on older versions and
+        // keep the content clear of the status and navigation bars.
+        EdgeToEdge.enable(this);
         super.onCreate(savedInstanceState);
-        setContentView(loadingView());
+        LinearLayout view = loadingView();
+        ViewCompat.setOnApplyWindowInsetsListener(view, (v, insets) -> {
+            Insets bars = insets.getInsets(WindowInsetsCompat.Type.systemBars()
+                    | WindowInsetsCompat.Type.displayCutout());
+            v.setPadding(bars.left, bars.top, bars.right, bars.bottom);
+            return WindowInsetsCompat.CONSUMED;
+        });
+        setContentView(view);
 
         MobileAds.setRequestConfiguration(new RequestConfiguration.Builder()
                 .setMaxAdContentRating(RequestConfiguration.MAX_AD_CONTENT_RATING_G)

@@ -22,8 +22,8 @@ android {
         minSdk = 24
         targetSdk = 36
         // Bump both for every upload to Play (versionCode must always go up).
-        versionCode = 4
-        versionName = "0.3.1"
+        versionCode = 5
+        versionName = "0.3.2"
     }
 
     signingConfigs {
@@ -39,7 +39,15 @@ android {
 
     buildTypes {
         release {
-            isMinifyEnabled = false
+            // R8: shrink, optimize and obfuscate the code; drop unused resources.
+            // Play warns when obfuscation is below 25%. The mapping file
+            // (app/build/outputs/mapping/release/mapping.txt) is also packed into the AAB.
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro"
+            )
             if (storeFilePath != null) signingConfig = signingConfigs.getByName("release")
         }
     }
@@ -51,6 +59,12 @@ android {
 }
 
 dependencies {
-    implementation("com.google.androidbrowserhelper:androidbrowserhelper:2.5.0")
-    implementation("com.google.android.gms:play-services-ads:24.4.0")
+    implementation("com.google.androidbrowserhelper:androidbrowserhelper:2.8.0")
+    implementation("com.google.android.gms:play-services-ads:25.5.0")
+
+    // Play flagged old androidx.fragment 1.1.0 / androidx.activity 1.0.0 pulled in
+    // by the libraries above. Pin current stable versions.
+    implementation("androidx.activity:activity:1.13.0")
+    implementation("androidx.fragment:fragment:1.9.1")
+    implementation("androidx.core:core:1.17.0")
 }
