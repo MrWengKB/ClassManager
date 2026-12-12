@@ -14,3 +14,9 @@
 
 # The rewarded ad screen is opened from the website by intent; keep its name stable.
 -keep class io.github.mrwengkb.classmanager.SupportActivity
+
+# The Trusted Web Activity library refers to its own components by class name
+# (ComponentName / setComponentEnabledSetting / meta-data). Renaming them made
+# v0.3.2 crash on launch, so keep the whole library as is. It is small.
+-keep class com.google.androidbrowserhelper.** { *; }
+-keep class androidx.browser.** { *; }
